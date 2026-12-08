@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indoraya - Dashboard</title>
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<script>
+  let _l = localStorage.getItem('indoraya_login')==='yes' ? localStorage.getItem('indoraya_user') : sessionStorage.getItem('indoraya_user');
+  if(!_l){ window.location.href='index.html'; }
+  window.USER = JSON.parse(_l);
+</script>
+</head>
+<body>
+
+<header>
+  <div>
+    <b id="haloNama">Halo, Admin</b>
+    <span id="haloRole">Admin • Lihat Semua Omset</span>
+  </div>
+  <button class="btn-out" onclick="keluar()">Keluar</button>
+</header>
+
+<div class="saldo-card">
+  <small id="labelSaldo">TOTAL OMSET SEMUA</small>
+  <h1 id="totalBesar">Rp 0</h1>
+  <span id="infoSaldo">0 hari input</span>
+  <div class="saldo-mini">
+    <div><small>✅ TOTAL DEAL</small><b id="totalDealBesar">0</b></div>
+    <div><small>❌ TOTAL GAGAL</small><b id="totalGagalBesar">0</b></div>
+    <div><small>📊 RASIO DEAL</small><b id="rasioBesar">0%</b></div>
+  </div>
+</div>
+
+<div class="menu" id="menuAdmin">
+  <button class="menu-item active" onclick="gantiTab('input',this)">📝<span>Input</span></button>
+  <button class="menu-item" onclick="gantiTab('mingguan',this)">📅<span>Mingguan</span></button>
+  <button class="menu-item" onclick="gantiTab('riwayat',this)">📋<span>Riwayat</span></button>
+  <button class="menu-item" onclick="gantiTab('tim',this)">👥<span>Tim</span></button>
+  <button class="menu-item" onclick="gantiTab('laporan',this)">📊<span>Laporan</span></button>
+</div>
+
+<div id="tab-input" class="tab">
+  <div class="card">
+    <h3>📝 Input Omset Baru</h3>
+    <label>Tanggal</label><input type="date" id="tgl">
+    <p class="desc">Isi Omset di atas, Deal & Gagal di bawahnya. Boleh kosong kalau 0.</p>
+    <div id="formInput"></div>
+    <button class="btn-simpan" id="btnSimpan" onclick="tambah()">SIMPAN OMSET</button>
+    <button class="btn-batal" id="btnBatal" onclick="batalEdit()" style="display:none">Batal Edit</button>
+  </div>
+</div>
+
+<div id="tab-mingguan" class="tab" style="display:none">
+  <div class="card">
+    <h3>📅 Rekap Mingguan</h3>
+    <p class="desc">Cari dari tanggal sampai tanggal, otomatis Senin - Minggu.</p>
+    <div class="cari-tanggal-box">
+      <div><label>Dari Tanggal</label><input type="date" id="tglMulai"></div>
+      <div class="panah">→</div>
+      <div><label>Sampai Tanggal</label><input type="date" id="tglSampai"></div>
+    </div>
+    <div class="cari-btn-row">
+      <button class="btn-cari" onclick="cariMingguan()">🔍 CARI REKAP</button>
+      <button class="btn-reset-cari" onclick="resetCariMingguan()">Reset</button>
+    </div>
+    <p id="infoCariMingguan" class="info-cari"></p>
+    <label style="margin-top:10px;display:block">Atau Filter Bulan</label>
+    <input type="month" id="filterBulanMingguan" onchange="render()">
+    <div id="listMingguan"></div>
+    <div class="total-mingguan-box">
+      <small>TOTAL SEMUA MINGGU YANG TAMPIL</small>
+      <b id="totalSemuaMingguan">Rp 0</b>
+      <span id="totalDealGagalMingguan">Deal: 0 • Gagal: 0</span>
+    </div>
+  </div>
+</div>
+
+<div id="tab-riwayat" class="tab" style="display:none">
+  <div class="card">
+    <h3>📋 Riwayat Omset</h3>
+    <div class="cari-box">
+      <input type="month" id="filterBulan" onchange="render()">
+      <input type="text" id="cari" placeholder="Cari tanggal..." oninput="render()">
+    </div>
+    <div id="listRiwayat"></div>
+  </div>
+</div>
+
+<div id="tab-tim" class="tab" style="display:none">
+  <div class="card">
+    <h3>👥 Performa Tim (7 Orang)</h3>
+    <div id="listTim"></div>
+  </div>
+</div>
+
+<div id="tab-laporan" class="tab" style="display:none">
+  <div class="card">
+    <h3>📊 Laporan & Backup</h3>
+    <p class="desc">Download, kirim, atau amankan data kamu</p>
+    <button class="btn-aksi hijau" onclick="exportWA()">💬 Kirim ke WA</button>
+    <button class="btn-aksi putih" onclick="salinTeks()">📄 Salin Teks</button>
+    <button class="btn-aksi orange" onclick="exportExcel()">📥 Download Excel Mingguan</button>
+    <button class="btn-aksi putih" onclick="backupData()">💾 Backup Data</button>
+    <button class="btn-aksi putih" onclick="document.getElementById('fileRestore').click()">♻️ Restore Data</button>
+    <input type="file" id="fileRestore" accept=".json" style="display:none" onchange="restoreData(event)">
+    <button class="btn-aksi merah" onclick="hapusSemua()">🗑️ Reset Semua Data</button>
+  </div>
+</div>
+
+<div id="menuKaryawan" style="display:none" class="card">
+  <button class="btn-aksi hijau" onclick="exportWA()">💬 Kirim Omset Saya ke WA</button>
+  <button class="btn-aksi putih" onclick="salinTeks()">📄 Salin Omset Saya</button>
+</div>
+
+<script>
+const NAMA = ['Ali Imron','Yadi','Rohim','Maulid','Wawan','Umamah','Hamam'];
+const IS_ADMIN = window.USER.role==='admin';
+const MY_INDEX = window.USER.index;
+
+document.getElementById('haloNama').innerText = 'Halo, ' + window.USER.nama;
+document.getElementById('haloRole').innerText = IS_ADMIN ? 'Admin • Lihat Semua Omset' : 'Karyawan • Omset Saya Saja';
+
+// ===== FORM BARU: OMSET DI ATAS, DEAL & GAGAL DI BAWAH =====
+function buatFormOrang(nama, i){
+  return `<div class="orang-box">
+    <b class="orang-nama">${nama}</b>
+    <div class="omset-atas">
+      <label>💰 Omset (Rp)</label>
+      <input type="number" id="omset${i+1}" placeholder="0" inputmode="numeric">
+    </div>
+    <div class="dua-kolom-bawah">
+      <div class="kolom-deal"><label>✅ Deal</label><input type="number" id="deal${i+1}" placeholder="0" inputmode="numeric"></div>
+      <div class="kolom-gagal"><label>❌ Gagal</label><input type="number" id="gagal${i+1}" placeholder="0" inputmode="numeric"></div>
+    </div>
+  </div>`;
+}
+if(!IS_ADMIN){
+  document.getElementById('labelSaldo').innerText = 'TOTAL OMSET KAMU';
+  document.getElementById('menuAdmin').style.display='none';
+  document.getElementById('menuKaryawan').style.display='block';
+  document.getElementById('formInput').innerHTML = buatFormOrang(window.USER.nama, MY_INDEX);
+} else {
+  document.getElementById('formInput').innerHTML = NAMA.map((n,i)=>buatFormOrang(n,i)).join('');
+}
+
+function keluar(){
+  if(confirm('Mau keluar?')){
+    localStorage.removeItem('indoraya_login'); localStorage.removeItem('indoraya_user');
+    sessionStorage.removeItem('indoraya_login'); sessionStorage.removeItem('indoraya_user');
+    window.location.href='index.html';
+  }
+}
+function gantiTab(nama, btn){
+  document.querySelectorAll('.tab').forEach(t=>t.style.display='none');
+  document.getElementById('tab-'+nama).style.display='block';
+  document.querySelectorAll('.menu-item').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+
+const DB_KEY='indoraya_v2_db';
+let data=[]; let editId=null;
+try{ data=JSON.parse(localStorage.getItem(DB_KEY)||'[]'); }catch(e){ data=[]; }
+data = data.map(d=>{
+  let tim = d.tim || [0,0,0,0,0,0,0];
+  while(tim.length < 7) tim.push(0);
+  if(typeof tim[0] === 'number'){
+    let omset = tim;
+    let deal = d.deal || [0,0,0,0,0,0,0];
+    let gagal = d.gagal || [0,0,0,0,0,0,0];
+    while(deal.length < 7) deal.push(0);
+    while(gagal.length < 7) gagal.push(0);
+    return { id: d.id, tgl: d.tgl, tim: omset, deal: deal, gagal: gagal };
+  }
+  if(!d.deal) d.deal = [0,0,0,0,0,0,0];
+  if(!d.gagal) d.gagal = [0,0,0,0,0,0,0];
+  while(d.deal.length < 7) d.deal.push(0);
+  while(d.gagal.length < 7) d.gagal.push(0);
+  return d;
+});
+localStorage.setItem(DB_KEY, JSON.stringify(data));
+
+document.getElementById('tgl').valueAsDate=new Date();
+function simpanDB(){ localStorage.setItem(DB_KEY, JSON.stringify(data)); render(); }
+function fmt(n){ return 'Rp '+n.toLocaleString('id-ID'); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+function getSenin(tglStr){
+  let d = new Date(tglStr+'T00:00:00');
+  let hari = d.getDay();
+  let selisih = hari===0 ? -6 : 1 - hari;
+  d.setDate(d.getDate()+selisih);
+  return d;
+}
+function formatTgl(d){
+  return d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+}
+function cariMingguan(){
+  let mulai = document.getElementById('tglMulai').value;
+  let sampai = document.getElementById('tglSampai').value;
+  let info = document.getElementById('infoCariMingguan');
+  if(!mulai || !sampai){ alert('Isi DUA-DUANYA dulu Gus! Dari tanggal & Sampai tanggal.'); return; }
+  if(sampai < mulai){ alert('Tanggal Sampai tidak boleh lebih kecil dari Tanggal Mulai!'); return; }
+  document.getElementById('filterBulanMingguan').value = '';
+  let fMulai = new Date(mulai+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+  let fSampai = new Date(sampai+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+  info.innerText = 'Menampilkan: ' + fMulai + ' sampai ' + fSampai;
+  render();
+}
+function resetCariMingguan(){
+  document.getElementById('tglMulai').value = '';
+  document.getElementById('tglSampai').value = '';
+  document.getElementById('filterBulanMingguan').value = '';
+  document.getElementById('infoCariMingguan').innerText = '';
+  render();
+}
+function getRekapMingguan(dataSumber){
+  let sumber = dataSumber || data;
+  let map = {};
+  [...sumber].sort((a,b)=>a.tgl.localeCompare(b.tgl)).forEach(d=>{
+    let senin = getSenin(d.tgl);
+    let minggu = new Date(senin); minggu.setDate(minggu.getDate()+6);
+    let kunci = senin.toISOString().slice(0,10);
+    if(!map[kunci]){
+      map[kunci] = { senin: senin, minggu: minggu, tim:[0,0,0,0,0,0,0], deal:[0,0,0,0,0,0,0], gagal:[0,0,0,0,0,0,0], total:0, totalDeal:0, totalGagal:0, jumlahHari:0 };
+    }
+    d.tim.forEach((n,i)=>{ map[kunci].tim[i]+=n; map[kunci].total+=n; });
+    (d.deal||[]).forEach((n,i)=>{ map[kunci].deal[i]+=n; map[kunci].totalDeal+=n; });
+    (d.gagal||[]).forEach((n,i)=>{ map[kunci].gagal[i]+=n; map[kunci].totalGagal+=n; });
+    map[kunci].jumlahHari++;
+  });
+  return Object.values(map).sort((a,b)=>b.senin - a.senin);
+}
+
+function bacaInput(i){
+  return {
+    omset: parseInt(document.getElementById('omset'+(i+1)).value)||0,
+    deal: parseInt(document.getElementById('deal'+(i+1)).value)||0,
+    gagal: parseInt(document.getElementById('gagal'+(i+1)).value)||0
+  };
+}
+function kosongkanInput(){
+  [1,2,3,4,5,6,7].forEach(i=>{
+    let o=document.getElementById('omset'+i); if(o) o.value='';
+    let d=document.getElementById('deal'+i); if(d) d.value='';
+    let g=document.getElementById('gagal'+i); if(g) g.value='';
+  });
+}
+
+function tambah(){
+  let tgl=document.getElementById('tgl').value;
+  if(!tgl){ alert('Isi tanggal dulu!'); return; }
+  if(IS_ADMIN){
+    let omset=[0,1,2,3,4,5,6].map(i=>bacaInput(i).omset);
+    let deal=[0,1,2,3,4,5,6].map(i=>bacaInput(i).deal);
+    let gagal=[0,1,2,3,4,5,6].map(i=>bacaInput(i).gagal);
+    if(omset.every(x=>x==0) && deal.every(x=>x==0) && gagal.every(x=>x==0)){ alert('Isi minimal 1 orang!'); return; }
+    let idx=data.findIndex(d=>d.tgl==tgl);
+    if(idx>=0){ if(!confirm('Tanggal sudah ada, timpa?')) return; data[idx].tim=omset; data[idx].deal=deal; data[idx].gagal=gagal; }
+    else data.unshift({id:uid(), tgl, tim:omset, deal:deal, gagal:gagal});
+    kosongkanInput();
+  } else {
+    let v=bacaInput(MY_INDEX);
+    if(v.omset==0 && v.deal==0 && v.gagal==0){ alert('Isi omset / deal / gagal kamu dulu!'); return; }
+    let idx=data.findIndex(d=>d.tgl==tgl);
+    if(idx>=0){ data[idx].tim[MY_INDEX]=v.omset; data[idx].deal[MY_INDEX]=v.deal; data[idx].gagal[MY_INDEX]=v.gagal; alert('Omset kamu di-update!'); }
+    else { let t=[0,0,0,0,0,0,0], dl=[0,0,0,0,0,0,0], gg=[0,0,0,0,0,0,0]; t[MY_INDEX]=v.omset; dl[MY_INDEX]=v.deal; gg[MY_INDEX]=v.gagal; data.unshift({id:uid(), tgl, tim:t, deal:dl, gagal:gg}); alert('Omset kamu tersimpan!'); }
+    kosongkanInput();
+  }
+  simpanDB(); gantiTab('mingguan', document.querySelectorAll('.menu-item')[1]);
+}
+function editItem(id){
+  let d=data.find(x=>x.id==id); if(!d) return;
+  editId=id; document.getElementById('tgl').value=d.tgl;
+  gantiTab('input', document.querySelectorAll('.menu-item')[0]);
+  if(IS_ADMIN){
+    d.tim.forEach((n,i)=>{ let el=document.getElementById('omset'+(i+1)); if(el) el.value=n; });
+    (d.deal||[]).forEach((n,i)=>{ let el=document.getElementById('deal'+(i+1)); if(el) el.value=n; });
+    (d.gagal||[]).forEach((n,i)=>{ let el=document.getElementById('gagal'+(i+1)); if(el) el.value=n; });
+  } else {
+    document.getElementById('omset'+(MY_INDEX+1)).value=d.tim[MY_INDEX];
+    document.getElementById('deal'+(MY_INDEX+1)).value=(d.deal||[])[MY_INDEX]||0;
+    document.getElementById('gagal'+(MY_INDEX+1)).value=(d.gagal||[])[MY_INDEX]||0;
+  }
+  document.getElementById('btnSimpan').innerText='UPDATE OMSET';
+  document.getElementById('btnBatal').style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function batalEdit(){ editId=null; document.getElementById('btnSimpan').innerText='SIMPAN OMSET'; document.getElementById('btnBatal').style.display='none'; kosongkanInput(); }
+function hapusItem(id){ if(!IS_ADMIN) return; if(confirm('Hapus data ini?')){ data=data.filter(d=>d.id!=id); simpanDB(); } }
+function hapusSemua(){ if(!IS_ADMIN) return; if(confirm('Hapus SEMUA? Backup dulu ya!')){ data=[]; simpanDB(); } }
+function getFiltered(){
+  let bulan=document.getElementById('filterBulan').value;
+  let q=document.getElementById('cari').value.toLowerCase();
+  let f=[...data].sort((a,b)=>b.tgl.localeCompare(a.tgl));
+  if(bulan) f=f.filter(d=>d.tgl.startsWith(bulan));
+  if(q) f=f.filter(d=>d.tgl.includes(q));
+  return f;
+}
+function render(){
+  let f=getFiltered();
+  let sums=[0,0,0,0,0,0,0], sumsDeal=[0,0,0,0,0,0,0], sumsGagal=[0,0,0,0,0,0,0], total=0, totalDeal=0, totalGagal=0;
+  f.forEach(d=>{
+    d.tim.forEach((n,i)=>{ sums[i]+=n; total+=n; });
+    (d.deal||[]).forEach((n,i)=>{ sumsDeal[i]+=n; totalDeal+=n; });
+    (d.gagal||[]).forEach((n,i)=>{ sumsGagal[i]+=n; totalGagal+=n; });
+  });
+  let rasio = (totalDeal+totalGagal)>0 ? Math.round(totalDeal/(totalDeal+totalGagal)*100) : 0;
+  document.getElementById('totalDealBesar').innerText = totalDeal;
+  document.getElementById('totalGagalBesar').innerText = totalGagal;
+  document.getElementById('rasioBesar').innerText = rasio + '%';
+
+  let mulai = document.getElementById('tglMulai').value;
+  let sampai = document.getElementById('tglSampai').value;
+  let dataUntukMingguan = [...data];
+  if(mulai && sampai){
+    dataUntukMingguan = dataUntukMingguan.filter(d => d.tgl >= mulai && d.tgl <= sampai);
+  }
+  let semuaMinggu = getRekapMingguan(dataUntukMingguan);
+  let filterMinggu = document.getElementById('filterBulanMingguan').value;
+  let tampilMinggu = semuaMinggu;
+  if(filterMinggu && !mulai){
+    tampilMinggu = semuaMinggu.filter(m => {
+      let s = m.senin.toISOString().slice(0,7);
+      let e = m.minggu.toISOString().slice(0,7);
+      return s===filterMinggu || e===filterMinggu;
+    });
+  }
+  let totalMingguanTampil = 0, dealMingguanTampil=0, gagalMingguanTampil=0;
+  document.getElementById('listMingguan').innerHTML = tampilMinggu.map(m=>{
+    totalMingguanTampil += IS_ADMIN ? m.total : m.tim[MY_INDEX];
+    dealMingguanTampil += IS_ADMIN ? m.totalDeal : m.deal[MY_INDEX];
+    gagalMingguanTampil += IS_ADMIN ? m.totalGagal : m.gagal[MY_INDEX];
+    if(IS_ADMIN){
+      return `<div class="minggu-card">
+        <div class="minggu-head"><b>📅 ${formatTgl(m.senin)} - ${formatTgl(m.minggu)}</b><span>${m.jumlahHari} hari input</span></div>
+        ${NAMA.map((n,i)=>`<div class="minggu-row"><span>${n}</span><b>${fmt(m.tim[i])}</b><small>✅ ${m.deal[i]} • ❌ ${m.gagal[i]}</small></div>`).join('')}
+        <div class="minggu-total"><span>TOTAL MINGGU • ✅ ${m.totalDeal} Deal • ❌ ${m.totalGagal} Gagal</span><b>${fmt(m.total)}</b></div>
+      </div>`;
+    } else {
+      return `<div class="minggu-card">
+        <div class="minggu-head"><b>📅 ${formatTgl(m.senin)} - ${formatTgl(m.minggu)}</b><span>${m.jumlahHari} hari</span></div>
+        <div class="minggu-row"><span>${window.USER.nama}</span><b>${fmt(m.tim[MY_INDEX])}</b><small>✅ ${m.deal[MY_INDEX]} • ❌ ${m.gagal[MY_INDEX]}</small></div>
+        <div class="minggu-total"><span>TOTAL MINGGU KAMU</span><b>${fmt(m.tim[MY_INDEX])}</b></div>
+      </div>`;
+    }
+  }).join('') || '<p class="kosong">Tidak ada data di tanggal itu. Coba ganti tanggalnya.</p>';
+  document.getElementById('totalSemuaMingguan').innerText = fmt(totalMingguanTampil);
+  document.getElementById('totalDealGagalMingguan').innerText = 'Deal: ' + dealMingguanTampil + ' • Gagal: ' + gagalMingguanTampil;
+
+  if(IS_ADMIN){
+    document.getElementById('totalBesar').innerText=fmt(total);
+    document.getElementById('infoSaldo').innerText=f.length+' hari tampil • '+data.length+' hari total';
+    document.getElementById('listRiwayat').innerHTML = f.map(d=>{
+      let tot=d.tim.reduce((a,b)=>a+b,0);
+      let dDeal=(d.deal||[]).reduce((a,b)=>a+b,0);
+      let dGagal=(d.gagal||[]).reduce((a,b)=>a+b,0);
+      return `<div class="item"><div><b>${d.tgl}</b><small>${NAMA.map((n,i)=>n.split(' ')[0]+': '+d.tim[i].toLocaleString('id-ID')+' (✅'+(d.deal||[])[i]+' ❌'+(d.gagal||[])[i]+')').join(' • ')}</small><small class="item-sub">Total: ${fmt(tot)} • ✅ ${dDeal} Deal • ❌ ${dGagal} Gagal</small></div><div class="item-right"><b>${fmt(tot)}</b><div><button class="mini" onclick="editItem('${d.id}')">Edit</button><button class="mini hapus" onclick="hapusItem('${d.id}')">Hapus</button></div></div></div>`;
+    }).join('') || '<p class="kosong">Belum ada data</p>';
+    let max=Math.max(...sums);
+    document.getElementById('listTim').innerHTML = NAMA.map((n,i)=>{
+      let persen = total>0 ? (sums[i]/total*100) : 0;
+      let rasioOrang = (sumsDeal[i]+sumsGagal[i])>0 ? Math.round(sumsDeal[i]/(sumsDeal[i]+sumsGagal[i])*100) : 0;
+      return `<div class="tim-item"><div class="tim-head"><b>${n}</b><span>${fmt(sums[i])} • ${persen.toFixed(1)}%</span></div><div class="bar"><div style="width:${persen}%"></div></div><div class="tim-sub"><span>✅ ${sumsDeal[i]} Deal</span><span>❌ ${sumsGagal[i]} Gagal</span><span>📊 Deal ${rasioOrang}%</span></div>${sums[i]===max && max>0 ? '<small class="juara">🏆 Omset Terbesar</small>' : ''}</div>`;
+    }).join('');
+  } else {
+    document.getElementById('totalBesar').innerText=fmt(sums[MY_INDEX]);
+    document.getElementById('infoSaldo').innerText=f.length+' hari kamu input • ✅ '+sumsDeal[MY_INDEX]+' Deal • ❌ '+sumsGagal[MY_INDEX]+' Gagal';
+    document.getElementById('listRiwayat').innerHTML = f.map(d=>{
+      return `<div class="item"><div><b>${d.tgl}</b><small>Omset kamu • ✅ ${(d.deal||[])[MY_INDEX]} Deal • ❌ ${(d.gagal||[])[MY_INDEX]} Gagal</small></div><div class="item-right"><b>${fmt(d.tim[MY_INDEX])}</b><button class="mini" onclick="editItem('${d.id}')">Edit</button></div></div>`;
+    }).join('') || '<p class="kosong">Belum ada data kamu</p>';
+    document.getElementById('tab-riwayat').style.display='block';
+  }
+}
+function buatTeks(){
+  let mulai = document.getElementById('tglMulai').value;
+  let sampai = document.getElementById('tglSampai').value;
+  let dataTeks = [...data];
+  if(mulai && sampai){ dataTeks = dataTeks.filter(d=>d.tgl>=mulai && d.tgl<=sampai); }
+  if(IS_ADMIN){
+    let mingguan = getRekapMingguan(dataTeks);
+    let judul = (mulai && sampai) ? `REKAP ${mulai} s/d ${sampai}` : 'REKAP MINGGUAN - Indoraya';
+    let teksMingguan = mingguan.map(m=>`Minggu ${formatTgl(m.senin)} - ${formatTgl(m.minggu)}\n${NAMA.map((n,i)=>`  ${n}: ${fmt(m.tim[i])} (Deal ${m.deal[i]}, Gagal ${m.gagal[i]})`).join('\n')}\n  TOTAL: ${fmt(m.total)} (Deal ${m.totalDeal}, Gagal ${m.totalGagal})`).join('\n\n');
+    return `${judul}\n\n${teksMingguan}\n\nTOTAL SEMUA: ${fmt(mingguan.reduce((a,m)=>a+m.total,0))} | Deal: ${mingguan.reduce((a,m)=>a+m.totalDeal,0)} | Gagal: ${mingguan.reduce((a,m)=>a+m.totalGagal,0)}`;
+  } else {
+    let mingguan = getRekapMingguan(dataTeks);
+    let teksMingguan = mingguan.map(m=>`Minggu ${formatTgl(m.senin)} - ${formatTgl(m.minggu)}: ${fmt(m.tim[MY_INDEX])} (Deal ${m.deal[MY_INDEX]}, Gagal ${m.gagal[MY_INDEX]})`).join('\n');
+    let totDeal = mingguan.reduce((a,m)=>a+m.deal[MY_INDEX],0);
+    let totGagal = mingguan.reduce((a,m)=>a+m.gagal[MY_INDEX],0);
+    return `Rekap Mingguan Saya - ${window.USER.nama}\n\n${teksMingguan}\n\nTOTAL SAYA: ${fmt(mingguan.reduce((a,m)=>a+m.tim[MY_INDEX],0))} | Deal: ${totDeal} | Gagal: ${totGagal}`;
+  }
+}
+async function exportWA(){
+  if(data.length==0){ alert('Belum ada data!'); return; }
+  let teks=buatTeks();
+  if(navigator.share){ try{ await navigator.share({text:teks}); return; }catch(e){} }
+  window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(teks));
+}
+async function salinTeks(){
+  try{ await navigator.clipboard.writeText(buatTeks()); alert('Tersalin!'); }catch(e){ alert(buatTeks()); }
+}
+function exportExcel(){
+  if(!IS_ADMIN) return;
+  if(data.length==0){ alert('Belum ada data!'); return; }
+  let mulai = document.getElementById('tglMulai').value;
+  let sampai = document.getElementById('tglSampai').value;
+  let f=[...data].sort((a,b)=>a.tgl.localeCompare(b.tgl));
+  if(mulai && sampai){ f = f.filter(d=>d.tgl>=mulai && d.tgl<=sampai); }
+  let sums=[0,0,0,0,0,0,0], sumsDeal=[0,0,0,0,0,0,0], sumsGagal=[0,0,0,0,0,0,0], total=0, totalDeal=0, totalGagal=0;
+  f.forEach(d=>{ d.tim.forEach((n,i)=>{sums[i]+=n; total+=n;}); (d.deal||[]).forEach((n,i)=>{sumsDeal[i]+=n; totalDeal+=n;}); (d.gagal||[]).forEach((n,i)=>{sumsGagal[i]+=n; totalGagal+=n;}); });
+  let headerHarian=['Tanggal'];
+  NAMA.forEach(n=>{ headerHarian.push(n+' - Omset', n+' - Deal', n+' - Gagal'); });
+  headerHarian.push('Total Omset','Total Deal','Total Gagal');
+  let harian=[headerHarian];
+  f.forEach(d=>{
+    let row=[d.tgl];
+    NAMA.forEach((n,i)=>{ row.push(d.tim[i], (d.deal||[])[i]||0, (d.gagal||[])[i]||0); });
+    row.push(d.tim.reduce((a,b)=>a+b,0), (d.deal||[]).reduce((a,b)=>a+b,0), (d.gagal||[]).reduce((a,b)=>a+b,0));
+    harian.push(row);
+  });
+  let totalRow=['TOTAL'];
+  NAMA.forEach((n,i)=>{ totalRow.push(sums[i], sumsDeal[i], sumsGagal[i]); });
+  totalRow.push(total, totalDeal, totalGagal);
+  harian.push(totalRow);
+  let headerMingguan=['Minggu (Senin - Minggu)'];
+  NAMA.forEach(n=>{ headerMingguan.push(n+' - Omset', n+' - Deal', n+' - Gagal'); });
+  headerMingguan.push('Total Omset','Total Deal','Total Gagal','Jumlah Hari');
+  let mingguan=[headerMingguan];
+  getRekapMingguan(f).slice().reverse().forEach(m=>{
+    let row=[formatTgl(m.senin)+' - '+formatTgl(m.minggu)];
+    NAMA.forEach((n,i)=>{ row.push(m.tim[i], m.deal[i], m.gagal[i]); });
+    row.push(m.total, m.totalDeal, m.totalGagal, m.jumlahHari);
+    mingguan.push(row);
+  });
+  let totalRowM=['TOTAL SEMUA'];
+  NAMA.forEach((n,i)=>{ totalRowM.push(sums[i], sumsDeal[i], sumsGagal[i]); });
+  totalRowM.push(total, totalDeal, totalGagal, f.length);
+  mingguan.push(totalRowM);
+  let wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mingguan), 'Rekap Mingguan');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(harian), 'Rincian Harian');
+  XLSX.writeFile(wb, 'Rekap-Mingguan-Indoraya.xlsx');
+}
+function backupData(){ if(!IS_ADMIN) return; let blob=new Blob([JSON.stringify({data})],{type:'application/json'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='backup-indoraya.json'; a.click(); }
+function restoreData(e){ if(!IS_ADMIN) return; let file=e.target.files[0]; if(!file) return; let r=new FileReader(); r.onload=()=>{ try{ let j=JSON.parse(r.result); let d=j.data||j; if(Array.isArray(d)){ data=d; localStorage.setItem(DB_KEY, JSON.stringify(data)); location.reload(); } }catch(err){ alert('Gagal restore'); } }; r.readAsText(file); }
+render();
+</script>
+
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+body{margin:0;background:#F0FDF9;color:#0F172A;padding:14px;padding-bottom:40px}
+header{display:flex;justify-content:space-between;align-items:center;max-width:480px;margin:0 auto 14px}
+header b{display:block;font-size:18px}
+header span{font-size:12px;color:#64748B}
+.btn-out{background:white;border:1.5px solid #E2E8F0;padding:8px 14px;border-radius:20px;font-weight:700}
+.saldo-card{max-width:480px;margin:0 auto 14px;background:linear-gradient(135deg,#0D9488,#14B8A6 55%,#F97316);color:white;border-radius:24px;padding:20px;box-shadow:0 12px 25px rgba(13,148,136,.3)}
+.saldo-card small{font-size:11px;letter-spacing:1px;opacity:.9}
+.saldo-card h1{margin:6px 0;font-size:32px}
+.saldo-card span{font-size:12px;opacity:.9}
+.saldo-mini{display:flex;gap:8px;margin-top:14px}
+.saldo-mini div{flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:10px;text-align:center}
+.saldo-mini small{display:block;font-size:10px}
+.saldo-mini b{font-size:16px}
+.menu{max-width:480px;margin:0 auto 14px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.menu-item{border:none;background:white;border-radius:14px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.menu-item span{font-size:10px;font-weight:700;color:#334155}
+.menu-item.active{background:#0D9488;color:white}
+.menu-item.active span{color:white}
+.tab,.card{max-width:480px;margin:0 auto}
+.card{background:white;border-radius:20px;padding:18px;box-shadow:0 4px 15px rgba(0,0,0,.05);margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:16px}
+.desc{font-size:12px;color:#64748B;margin:-6px 0 12px}
+label{font-size:12px;font-weight:700;color:#334155}
+input{width:100%;padding:12px;margin:5px 0 10px;background:#F8FAFC;border:1.5px solid #E2E8F0;border-radius:12px;font-size:15px;outline:none}
+input:focus{border-color:#0D9488}
+.btn-simpan{width:100%;padding:14px;border:none;border-radius:12px;background:#0D9488;color:white;font-weight:800;font-size:15px}
+.btn-batal{width:100%;padding:12px;margin-top:8px;border:none;border-radius:12px;background:#FEE2E2;color:#DC2626;font-weight:700}
+.cari-box{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #F1F5F9;gap:8px}
+.item b{display:block;font-size:13px}
+.item small{color:#64748B;font-size:11px;display:block}
+.item-sub{color:#0D9488 !important;font-weight:700}
+.item-right{text-align:right;flex-shrink:0}
+.mini{background:#F1F5F9;border:none;padding:6px 10px;border-radius:8px;font-size:11px;font-weight:700;margin-left:4px}
+.mini.hapus{color:#DC2626;background:#FEE2E2}
+.tim-item{margin-bottom:14px}
+.tim-head{display:flex;justify-content:space-between;font-size:13px}
+.bar{height:10px;background:#F1F5F9;border-radius:20px;margin-top:6px;overflow:hidden}
+.bar div{height:100%;background:linear-gradient(90deg,#0D9488,#F97316);border-radius:20px}
+.juara{color:#D97706;font-size:11px;font-weight:700}
+.tim-sub{display:flex;justify-content:space-between;font-size:11px;color:#64748B;margin-top:6px}
+.btn-aksi{width:100%;padding:13px;border:none;border-radius:12px;margin-bottom:8px;font-weight:700;font-size:14px}
+.btn-aksi.hijau{background:#0D9488;color:white}
+.btn-aksi.orange{background:#F97316;color:white}
+.btn-aksi.merah{background:#EF4444;color:white}
+.btn-aksi.putih{background:#F1F5F9;color:#0F172A}
+.kosong{text-align:center;color:#94A3B8;font-size:13px}
+.minggu-card{background:#F0FDF9;border:1.5px solid #CCFBF1;border-radius:16px;padding:14px;margin-bottom:12px}
+.minggu-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.minggu-head b{font-size:13px;color:#0F172A}
+.minggu-head span{font-size:11px;color:#64748B;background:white;padding:4px 8px;border-radius:20px}
+.minggu-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed #E2E8F0;font-size:13px;gap:6px}
+.minggu-row span{color:#475569}
+.minggu-row small{font-size:11px;color:#64748B;white-space:nowrap}
+.minggu-total{display:flex;justify-content:space-between;gap:8px;background:#0D9488;color:white;border-radius:10px;padding:10px;margin-top:10px;font-size:12px}
+.total-mingguan-box{margin-top:14px;background:linear-gradient(90deg,#0D9488,#F97316);color:white;border-radius:14px;padding:14px;text-align:center}
+.total-mingguan-box small{display:block;font-size:11px;opacity:.9}
+.total-mingguan-box b{font-size:20px}
+.total-mingguan-box span{display:block;font-size:12px;margin-top:4px}
+.cari-tanggal-box{display:flex;gap:8px;align-items:flex-end;background:#F0FDF9;border:1.5px solid #CCFBF1;border-radius:16px;padding:12px;margin-bottom:10px}
+.cari-tanggal-box div{flex:1}
+.cari-tanggal-box label{font-size:11px}
+.cari-tanggal-box input{margin-bottom:0;background:white}
+.panah{flex:0 !important;font-size:20px;padding-bottom:10px;color:#0D9488;font-weight:900}
+.cari-btn-row{display:flex;gap:8px}
+.btn-cari{flex:2;padding:13px;border:none;border-radius:12px;background:#0D9488;color:white;font-weight:800;font-size:14px}
+.btn-reset-cari{flex:1;padding:13px;border:none;border-radius:12px;background:#F1F5F9;color:#475569;font-weight:700;font-size:14px}
+.info-cari{text-align:center;font-size:12px;font-weight:700;color:#0D9488;margin:10px 0 0;min-height:16px}
+/* BARU: OMSET DI ATAS, DEAL & GAGAL DI BAWAH */
+.orang-box{background:#F8FAFC;border:1.5px solid #E2E8F0;border-radius:16px;padding:12px;margin-bottom:10px}
+.orang-nama{display:block;font-size:14px;color:#0F172A;margin-bottom:8px}
+.omset-atas label{font-size:11px;color:#0D9488}
+.omset-atas input{margin-bottom:10px;padding:14px;background:white;font-size:16px;font-weight:700;border:1.5px solid #99F6E4}
+.dua-kolom-bawah{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dua-kolom-bawah label{font-size:11px}
+.dua-kolom-bawah input{margin-bottom:0;padding:12px;background:white;text-align:center;font-size:15px;font-weight:700}
+.kolom-deal input{border-color:#BBF7D0}
+.kolom-gagal input{border-color:#FECACA}
+</style>
+
+</body>
+</html>
